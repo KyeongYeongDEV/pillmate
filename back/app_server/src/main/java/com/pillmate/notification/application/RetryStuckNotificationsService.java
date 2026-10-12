@@ -86,7 +86,7 @@ public class RetryStuckNotificationsService {
             if (n.getRetryCount() + 1 >= MAX_RETRIES) {
                 exhaustedIds.add(n.getId());
             } else {
-                notificationRepository.scheduleNextRetry(n.getId(), now.plus(backoffWithJitter(n.getRetryCount())));
+                notificationPersistenceService.scheduleNextRetry(n.getId(), now.plus(backoffWithJitter(n.getRetryCount())));
             }
         }
         markExhaustedAndAlert(exhaustedIds);
@@ -96,7 +96,7 @@ public class RetryStuckNotificationsService {
         if (exhaustedIds.isEmpty()) {
             return;
         }
-        notificationRepository.markFailedByIdIn(exhaustedIds, NotificationStatus.FAILED);
+        notificationPersistenceService.markFailedAll(exhaustedIds);
         log.warn("복약 알림 재시도 한도 초과 notificationIds={}", exhaustedIds);
         slackNotifier.send(String.format(
                 "⚠️ 복약 알림 %d건이 %d회 재시도 후에도 발송 실패 (FAILED 전환) notificationIds=%s",

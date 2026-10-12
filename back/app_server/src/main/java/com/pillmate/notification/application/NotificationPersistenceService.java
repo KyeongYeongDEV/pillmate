@@ -37,4 +37,21 @@ public class NotificationPersistenceService {
         }
         notificationRepository.markSentByIdIn(notificationIds, when, NotificationStatus.SENT);
     }
+
+    // Polling Outbox 재시도 스위퍼 전용 — @Modifying 쿼리는 트랜잭션 필수(JPA 요구사항).
+    // RetryStuckNotificationsService 는 외부 FCM 호출(sendAll)을 포함해 서비스 전체에
+    // @Transactional 을 걸 수 없으므로(트랜잭션 안 외부호출 금지), DB 쓰기만 이 경계로 분리한다.
+    // (2026-10-12 실사고: 누락으로 TransactionRequiredException 반복, 재시도 알림 영구 PENDING 고착)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void scheduleNextRetry(Long notificationId, Instant nextRetryAt) {
+        notificationRepository.scheduleNextRetry(notificationId, nextRetryAt);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailedAll(List<Long> notificationIds) {
+        if (notificationIds.isEmpty()) {
+            return;
+        }
+        notificationRepository.markFailedByIdIn(notificationIds, NotificationStatus.FAILED);
+    }
 }

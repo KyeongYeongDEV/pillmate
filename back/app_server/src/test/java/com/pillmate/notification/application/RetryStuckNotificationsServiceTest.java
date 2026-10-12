@@ -77,7 +77,7 @@ class RetryStuckNotificationsServiceTest {
 
         assertThat(retried).isEqualTo(1);
         verify(notificationPersistenceService).markSentAll(List.of(10L), FIXED_NOW);
-        verify(notificationRepository, never()).scheduleNextRetry(any(), any());
+        verify(notificationPersistenceService, never()).scheduleNextRetry(any(), any());
     }
 
     @Test
@@ -94,10 +94,10 @@ class RetryStuckNotificationsServiceTest {
         sut.retryStuck();
 
         ArgumentCaptor<Instant> nextRetryAt = ArgumentCaptor.forClass(Instant.class);
-        verify(notificationRepository).scheduleNextRetry(eq(10L), nextRetryAt.capture());
+        verify(notificationPersistenceService).scheduleNextRetry(eq(10L), nextRetryAt.capture());
         assertThat(nextRetryAt.getValue())
                 .isBetween(FIXED_NOW.plusSeconds(60), FIXED_NOW.plusSeconds(120));
-        verify(notificationRepository, never()).markFailedByIdIn(any(), any());
+        verify(notificationPersistenceService, never()).markFailedAll(any());
         verify(slackNotifier, never()).send(any());
     }
 
@@ -114,8 +114,8 @@ class RetryStuckNotificationsServiceTest {
 
         sut.retryStuck();
 
-        verify(notificationRepository).markFailedByIdIn(eq(List.of(10L)), eq(NotificationStatus.FAILED));
-        verify(notificationRepository, never()).scheduleNextRetry(any(), any());
+        verify(notificationPersistenceService).markFailedAll(List.of(10L));
+        verify(notificationPersistenceService, never()).scheduleNextRetry(any(), any());
         verify(slackNotifier).send(any());
     }
 
